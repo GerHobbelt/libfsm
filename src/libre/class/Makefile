@@ -19,7 +19,7 @@ src/libre/class/utf8_${script}.c:
 	| ${SED} 's/\#.*//' \
 	| tr -d ' ' \
 	| grep -v '^$$' \
-	| ${AWK} -F';' -v script='^${script}' '$$2 ~ script { print $$1 }' \
+	| ${AWK} -F';' -v script='${script}' '$$2 == script { print $$1 }' \
 	| ${CLASS} -v class=utf8_${script} \
 	> ${.TARGET}
 
@@ -36,7 +36,6 @@ UNI_CAT_UNIQ != echo ${UNI_CAT:C/(.)./\1/} | tr ' ' '\n' | ${SORT} | ${UNIQ}
 
 .for group in ${UNI_CAT_UNIQ}
 
-# This could be faster if we kept the minimized DFA for each category
 src/libre/class/utf8_${group}.c:
 	cat ${UCD}/UnicodeData.txt \
 	| ${AWK} -F';' -v group='^${group}' '$$3 ~ group { print $$1 }' \
@@ -126,7 +125,7 @@ SRC += src/libre/class/${class}.c
 
 .if make(gen)
 gen:: src/libre/class.h
-src/libre/class.h:
+src/libre/class.h: src/libre/class/Makefile ${UCD}/Scripts.txt ${UCD}/UnicodeData.txt
 	printf "/* generated */\n" > ${.TARGET}
 	printf "\n" >> ${.TARGET}
 	printf "#ifndef RE_CLASS_H\n" >> ${.TARGET}
@@ -161,6 +160,7 @@ src/libre/class.h:
 .if make(gen)
 .for src in ${SRC:Msrc/libre/class/*.c}
 gen:: ${src}
+${src}: src/libre/class/Makefile share/bin/codepoints.awk share/bin/class.awk ${UCD}/Scripts.txt ${UCD}/UnicodeData.txt
 .endfor
 .endif
 
@@ -188,7 +188,7 @@ CFLAGS.${src} += -Wno-overflow
 
 .if make(gen)
 gen:: src/libre/class_name.c
-src/libre/class_name.c:
+src/libre/class_name.c: src/libre/class/Makefile ${UCD}/Scripts.txt ${UCD}/UnicodeData.txt
 	printf "/* generated */\n" > ${.TARGET}
 	printf "\n" >> ${.TARGET}
 	printf "#include <assert.h>\n" >> ${.TARGET}
